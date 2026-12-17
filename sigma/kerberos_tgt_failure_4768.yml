@@ -1,0 +1,36 @@
+title: Kerberos TGT Request Failed - Invalid Pre-Authentication (4768)
+id: 7a13e8d2-4c6f-4b95-9f27-1d8e5a3c6b11
+status: experimental
+description: >
+  Detects a TGT request rejected at the KDC (Event ID 4768 with a non-zero Status),
+  which is the second half of the domain logon-failure blind spot. A failed TGT
+  request does not generate a 4625 on the domain controller, so default monitoring
+  records the attempt nowhere.
+references:
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768
+author: Ummerubab Muhammad Iqbal
+date: 2026/11/19
+tags:
+  - attack.credential-access
+  - attack.t1110.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4768
+  filter_success:
+    Status: '0x0'
+  filter_computer_accounts:
+    TargetUserName|endswith: '$'
+  condition: selection and not filter_success and not filter_computer_accounts
+fields:
+  - TargetUserName
+  - ServiceName
+  - Status
+  - IpAddress
+  - IpPort
+falsepositives:
+  - Expired or rotated passwords on scheduled tasks
+  - Kerberos clock skew (Status 0x25) from a misconfigured host
+level: low

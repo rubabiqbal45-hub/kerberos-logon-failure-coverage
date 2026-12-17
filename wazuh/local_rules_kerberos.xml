@@ -1,0 +1,54 @@
+<!--
+  local_rules_kerberos.xml
+  Wazuh custom rules for the Kerberos domain logon-failure gap.
+
+  Deploy: copy to /var/ossec/etc/rules/ on the Wazuh manager, then
+          /var/ossec/bin/wazuh-control restart
+
+  Assumes Windows Security events arrive via windows_eventchannel
+  (agent config: <localfile><log_format>eventchannel</log_format>),
+  which populates win.system.eventID and win.eventdata.* fields.
+-->
+
+<group name="windows_security,kerberos,authentication_failures,">
+
+  <!-- 4771 - Kerberos pre-authentication failed (bad password on a domain account).
+       This is the event a 4625-only ruleset never sees. -->
+  <rule id="100710" level="3">
+    <if_sid>60000</if_sid>
+    <field name="win.system.eventID">^4771$</field>
+    <description>Windows: Kerberos pre-authentication failed (4771) for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress)</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>krb_preauth_failure,</group>
+  </rule>
+
+  <!-- 4768 with a non-zero status - TGT request rejected at the KDC. -->
+  <rule id="100711" level="3">
+    <if_sid>60000</if_sid>
+    <field name="win.system.eventID">^4768$</field>
+    <field name="win.eventdata.status" negate="yes">^0x0$</field>
+    <description>Windows: Kerberos TGT request rejected (4768) for $(win.eventdata.targetUserName), status $(win.eventdata.status)</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>krb_tgt_failure,</group>
+  </rule>
+
+  <!-- Correlation: 10 Kerberos failures in 15 minutes suggests spraying.
+       NOTE: same_source_ip requires the srcip field, which the stock
+       windows_eventchannel decoder does not populate. Either drop the
+       element (frequency-only detection) or add a custom decoder rule that
+       maps win.eventdata.ipAddress to srcip. -->
+  <rule id="100712" level="12" frequency="10" timeframe="900">
+    <if_matched_sid>100710</if_matched_sid>
+    <same_source_ip />
+    <description>Windows: possible domain password spray - 10+ Kerberos pre-authentication failures in 15 minutes from $(srcip)</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>krb_password_spray,</group>
+  </rule>
+
+</group>

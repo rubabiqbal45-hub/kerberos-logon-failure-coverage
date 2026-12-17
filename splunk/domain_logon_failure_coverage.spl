@@ -1,0 +1,20 @@
+``` ============================================================
+  domain_logon_failure_coverage.spl
+  Shows what a 4625-only monitoring posture misses.
+  Run against a domain controller's Security log after a spray.
+============================================================ ```
+
+index=windows sourcetype="WinEventLog:Security" EventCode IN (4625, 4768, 4771)
+| eval failure_type = case(
+    EventCode=="4625", "4625 - NTLM / interactive logon failure",
+    EventCode=="4771", "4771 - Kerberos pre-auth failure",
+    EventCode=="4768" AND Status!="0x0", "4768 - Kerberos TGT rejected",
+    true(), null())
+| where isnotnull(failure_type)
+| timechart span=15m count by failure_type
+
+``` Expected result on a domain account spray:
+    4625   -> near zero, or a handful of NTLM fallbacks
+    4771   -> the bulk of the failures
+    4768   -> secondary spike, same accounts
+    This is the gap: a 4625-only dashboard shows almost nothing. ```

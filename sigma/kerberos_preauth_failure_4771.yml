@@ -1,0 +1,36 @@
+title: Kerberos Pre-Authentication Failure (4771)
+id: 0f5b2c31-9d47-4a18-8e3b-6c1a7f2d9b04
+status: experimental
+description: >
+  Detects failed Kerberos pre-authentication on a domain controller (Event ID 4771).
+  Domain logon failures for domain accounts are frequently recorded only as Kerberos
+  events 4771 and 4768, and never produce a 4625. Monitoring 4625 alone is therefore
+  blind to most domain password-guessing activity.
+references:
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768
+author: Ummerubab Muhammad Iqbal
+date: 2026/11/19
+tags:
+  - attack.credential-access
+  - attack.t1110.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4771
+  filter_computer_accounts:
+    TargetUserName|endswith: '$'
+  condition: selection and not filter_computer_accounts
+fields:
+  - TargetUserName
+  - ServiceName
+  - Status
+  - IpAddress
+  - IpPort
+falsepositives:
+  - Users mistyping passwords
+  - Applications holding stale or cached credentials
+  - Expired passwords on service accounts
+level: low
