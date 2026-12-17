@@ -9,7 +9,7 @@ description: >
 references:
   - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771
   - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768
-author: Ummerubab Muhammad Iqbal
+author: Umm e Rubab Muhammad Iqbal
 date: 2026/11/19
 tags:
   - attack.credential-access

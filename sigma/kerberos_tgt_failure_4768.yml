@@ -8,7 +8,7 @@ description: >
   records the attempt nowhere.
 references:
   - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768
-author: Ummerubab Muhammad Iqbal
+author: Umm e Rubab Muhammad Iqbal
 date: 2026/11/19
 tags:
   - attack.credential-access
@@ -21,9 +21,11 @@ detection:
     EventID: 4768
   filter_success:
     Status: '0x0'
+  filter_clock_skew:
+    Status: '0x25'
   filter_computer_accounts:
     TargetUserName|endswith: '$'
-  condition: selection and not filter_success and not filter_computer_accounts
+  condition: selection and not filter_success and not filter_clock_skew and not filter_computer_accounts
 fields:
   - TargetUserName
   - ServiceName
